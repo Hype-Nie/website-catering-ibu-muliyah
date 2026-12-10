@@ -129,6 +129,34 @@ class SecurityAndHardeningTest extends TestCase
         $response->assertStatus(404);
     }
 
+    public function test_guest_cannot_access_payment_page_or_order_details(): void
+    {
+        $this->get('/pembayaran?id='.$this->order1->nomor_pesanan)
+            ->assertRedirect(route('login'));
+
+        $this->getJson('/pembayaran?id='.$this->order1->nomor_pesanan)
+            ->assertStatus(401);
+    }
+
+    public function test_customer_cannot_view_another_customer_payment_page(): void
+    {
+        $this->actingAs($this->user2)
+            ->get('/pembayaran?id='.$this->order1->nomor_pesanan)
+            ->assertStatus(403);
+
+        $this->actingAs($this->user2)
+            ->getJson('/pembayaran?id='.$this->order1->nomor_pesanan)
+            ->assertStatus(403);
+    }
+
+    public function test_owner_can_view_own_payment_page(): void
+    {
+        $this->actingAs($this->user1)
+            ->get('/pembayaran?id='.$this->order1->nomor_pesanan)
+            ->assertStatus(200)
+            ->assertViewHas('order');
+    }
+
     public function test_customer_cannot_upload_payment_for_another_user_order(): void
     {
         $file = UploadedFile::fake()->image('slip.jpg');

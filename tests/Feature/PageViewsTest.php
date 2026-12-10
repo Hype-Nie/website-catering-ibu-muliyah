@@ -16,7 +16,6 @@ class PageViewsTest extends TestCase
             '/' => ['pages.home', null],
             '/menu' => ['pages.catalog', 'pages/catalog'],
             '/keranjang' => ['pages.cart', 'pages/cart'],
-            '/pembayaran' => ['pages.payment', 'pages/payment'],
             '/pesanan' => ['pages.history', 'pages/history'],
             '/lacak-pesanan' => ['pages.tracking', 'pages/tracking'],
             '/login' => ['auth.login', 'auth/login'],
@@ -32,6 +31,18 @@ class PageViewsTest extends TestCase
                 $response->assertSee('js/'.$script.'.js', false);
             }
         }
+
+        $this->get('/pembayaran')->assertRedirect(route('login'));
+
+        $customer = User::create([
+            'nama' => 'Pelanggan View', 'email' => 'pelanggan.view@example.test',
+            'nomor_telepon' => '081234000222', 'kata_sandi' => bcrypt('password123'),
+            'peran' => 'customer', 'status_aktif' => true,
+        ]);
+        $this->actingAs($customer)->get('/pembayaran')
+            ->assertOk()
+            ->assertViewIs('pages.payment')
+            ->assertSee('js/pages/payment.js', false);
     }
 
     public function test_admin_routes_select_their_own_views(): void

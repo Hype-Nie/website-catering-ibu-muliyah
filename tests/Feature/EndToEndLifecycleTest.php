@@ -398,15 +398,25 @@ class EndToEndLifecycleTest extends TestCase
 
     public function test_extreme_boundary_payment_amount_mismatch_prevented(): void
     {
+        $dewi = User::create([
+            'nama' => 'Dewi',
+            'email' => 'dewi.boundary@test.local',
+            'nomor_telepon' => '081233334444',
+            'kata_sandi' => Hash::make('password123'),
+            'peran' => 'customer',
+            'status_aktif' => true,
+        ]);
+
         $order = Order::create([
             'nomor_pesanan' => 'DM-261108-9999',
-            'id_pengguna' => null,
+            'id_pengguna' => $dewi->id,
             'tanggal_pesanan' => now(),
             'tanggal_pengiriman' => Carbon::now()->addDay()->toDateString(),
             'waktu_pengiriman' => '10:00',
             'jenis_pengiriman' => 'pickup',
             'nama_penerima' => 'Dewi',
             'nomor_telepon_penerima' => '081233334444',
+            'email_penerima' => 'dewi.boundary@test.local',
             'subtotal' => 100000,
             'biaya_pengiriman' => 0,
             'total_pembayaran' => 100000,
@@ -417,7 +427,7 @@ class EndToEndLifecycleTest extends TestCase
         $file = UploadedFile::fake()->image('bukti.jpg', 600, 800)->size(500);
 
         // Underpayment of Rp1,000 rejected
-        $underResponse = $this->post('/pembayaran', [
+        $underResponse = $this->actingAs($dewi)->post('/pembayaran', [
             'id_pesanan' => $order->id,
             'nama_bank' => 'BCA',
             'nama_pemilik_rekening' => 'Dewi',
@@ -428,7 +438,7 @@ class EndToEndLifecycleTest extends TestCase
         $underResponse->assertSessionHasErrors();
 
         // Exact amount accepted
-        $exactResponse = $this->post('/pembayaran', [
+        $exactResponse = $this->actingAs($dewi)->post('/pembayaran', [
             'id_pesanan' => $order->id,
             'nama_bank' => 'BCA',
             'nama_pemilik_rekening' => 'Dewi',

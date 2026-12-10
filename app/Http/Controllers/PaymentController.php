@@ -16,24 +16,45 @@ use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
-    public function show(Request $request): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse|JsonResponse
     {
+        $user = Auth::user();
+        if (! $user) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            return redirect()->guest(route('login'))->with('error', 'Silakan masuk terlebih dahulu.');
+        }
+
         $identifier = $request->query('id');
 
         $order = null;
         if ($identifier) {
-            $query = Order::with(['items', 'payment'])
-                ->where('nomor_pesanan', (string) $identifier);
+            $order = Order::with(['items', 'payment'])
+                ->where('nomor_pesanan', (string) $identifier)
+                ->first();
 
-            if (Auth::check() && ! Auth::user()->isAdmin()) {
-                $user = Auth::user();
-                $query->where(function ($q) use ($user) {
-                    $q->where('id_pengguna', $user->id)
-                        ->orWhere('email_penerima', $user->email);
-                });
+            if ($order && ! $user->isAdmin()) {
+                $isOwner = ((int) $order->id_pengguna === (int) $user->id)
+                    || (strcasecmp((string) $order->email_penerima, (string) $user->email) === 0);
+
+                if (! $isOwner) {
+                    if ($request->wantsJson()) {
+                        return response()->json(['message' => 'Akses ditolak: Anda bukan pemilik pesanan ini.'], 403);
+                    }
+
+                    abort(403, 'Akses ditolak: Anda bukan pemilik pesanan ini.');
+                }
+            }
+        }
+
+        if ($request->wantsJson()) {
+            if (! $order) {
+                return response()->json(['message' => 'Pesanan tidak ditemukan.'], 404);
             }
 
-            $order = $query->first();
+            return response()->json($order);
         }
 
         return view('pages.payment', [

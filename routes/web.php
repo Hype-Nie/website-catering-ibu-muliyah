@@ -33,10 +33,9 @@ Route::delete('/cart/{id}', [CartController::class, 'destroy']);
 Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
+    Route::get('/pembayaran', [PaymentController::class, 'show'])->name('payment.show');
+    Route::post('/pembayaran', [PaymentController::class, 'upload'])->name('payment.upload');
 });
-
-Route::get('/pembayaran', [PaymentController::class, 'show'])->name('payment.show');
-Route::post('/pembayaran', [PaymentController::class, 'upload'])->name('payment.upload');
 
 Route::get('/pesanan', [OrderTrackingController::class, 'history'])->name('orders.history');
 Route::get('/lacak-pesanan', [OrderTrackingController::class, 'tracking'])->name('tracking.show');
